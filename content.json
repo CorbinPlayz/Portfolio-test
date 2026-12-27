@@ -314,15 +314,6 @@
       ]
     },
     {
-      "id": "trailer",
-      "type": "premiere",
-      "season": "always",
-      "title": "Now watch yours.",
-      "note": "Tell the crystal what your video is about. It cuts a 15 second trailer for it, using my earlier edits and your trip through this page.",
-      "nav": "Trailer",
-      "button": "Make my trailer"
-    },
-    {
       "id": "contact",
       "type": "contact",
       "season": "always",

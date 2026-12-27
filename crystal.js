@@ -6,8 +6,8 @@
   const heroSpot = document.querySelector('[data-gem-spot]');
   if (!canvas || !heroSpot) return;
   const hero = canvas.closest('.hero'), stage = hero.querySelector('.hero-stage');
-  const finale = document.querySelector('[data-premiere]'), finaleSpot = finale?.querySelector('[data-screen]');
-  let host = stage, spot = heroSpot;                 // one crystal: it lives in the hero, then moves to the trailer
+  const finale = document.querySelector('[data-finale]'), finaleSpot = finale?.querySelector('[data-gem-end]');
+  let host = stage, spot = heroSpot;                 // one crystal: it lives in the hero, then moves to the contact section
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const saveData = Boolean(navigator.connection && navigator.connection.saveData);
@@ -276,7 +276,7 @@ void main(){
   };
   const at = { x: 0, y: 0 }, mouse = { x: 0, y: 0, on: false }, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 };
   const over = (e) => { const h = host.getBoundingClientRect(); return Math.hypot((e.clientX - h.left - home.x - at.x) / .6, (e.clientY - h.top - home.y - at.y) / 1.2) < home.r; };
-  const busy = () => (host === stage ? window.Dive?.p > .02 : finale.classList.contains('is-showing') || api.gather > 0);
+  const busy = () => (host === stage ? window.Dive?.p > .02 : api.gather > 0);
   addEventListener('pointermove', (e) => {
     if (!fine) return;
     const h = host.getBoundingClientRect();
@@ -319,7 +319,7 @@ void main(){
   const copy = (w, h, sx = 0, sy = 0, sw = canvas.width, sh = canvas.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, w, h); return c; };
 
   const api = window.Crystal = {
-    gather: 0,                                        // 1 = still in pieces, 0 = whole (set by the trailer section)
+    gather: 0,                                        // 1 = still in pieces, 0 = whole (set by idea.js)
     /* the view from inside at a given moment, cut to the window */
     snap(p) {
       draw(performance.now() / 1000, p);
@@ -328,13 +328,12 @@ void main(){
     },
     /* the crystal alone on a clear background: 640 x 800, 300px radius, centred */
     portrait() {
-      const [w, h, q, hm, a, g] = [canvas.width, canvas.height, quality, home, { ...at }, grow], was = [cut, tiltX, lean];
+      const [w, h, q, hm, a, g] = [canvas.width, canvas.height, quality, home, { ...at }, grow], was = cut;
       canvas.width = 640; canvas.height = 800; gl.viewport(0, 0, 640, 800);
       quality = 1; home = { x: 320, y: 400, r: 300 }; at.x = at.y = 0; grow = 1; cut = 0;
-      if (!api.gather && window.Trailer && finale?.dataset.cutting) { tiltX = 0; lean = .16; }
       draw(performance.now() / 1000, 0);
       const c = copy(640, 800);
-      quality = q; home = hm; Object.assign(at, a); grow = g; [cut, tiltX, lean] = was;
+      quality = q; home = hm; Object.assign(at, a); grow = g; cut = was;
       canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); draw(performance.now() / 1000, host === stage ? window.Dive?.p || 0 : 0);
       return c;
     },
@@ -354,7 +353,7 @@ void main(){
   const frame = (now) => {
     requestAnimationFrame(frame);
     const p = host === stage ? window.Dive?.p || 0 : 0;
-    if (!seen || document.hidden || p >= (window.Dive?.BURST || 2) || finale?.classList.contains('is-showing')) { last = 0; return; }
+    if (!seen || document.hidden || p >= (window.Dive?.BURST || 2)) { last = 0; return; }
     const gap = last ? now - last : 16; last = now;
     const dt = Math.min(.05, gap / 1000), t = now / 1000;
     born += dt;

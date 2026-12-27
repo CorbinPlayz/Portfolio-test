@@ -46,11 +46,6 @@ export const WIDGETS = {
     fields: [list('items', 'Steps', 'step', [f('title', 'Step'), f('text', 'What happens', 'area')])],
     defaults: { title: 'How it works', items: [] },
   },
-  premiere: {
-    name: 'Visitor trailer', icon: '▶', about: 'Visitors type their idea and the crystal cuts them a 15 second trailer from your uploaded clips.',
-    fields: [f('button', 'Button text')],
-    defaults: { title: 'Now watch yours.', note: '', nav: 'Your trailer', button: 'Make my trailer' },
-  },
   contact: {
     name: 'Contact', icon: '✉', about: 'Email button with a copy option and details.',
     fields: [f('text', 'Text', 'area'), list('facts', 'Details', 'detail', [f('title', 'Label'), f('value', 'Value')])],
@@ -186,14 +181,13 @@ const ratioFor = (c) => {
   return r > .3 && r < 4 ? r.toFixed(3) : '1.778';
 };
 
-const ideaForm = (id, label) => `<form class="idea" data-idea-form><label for="${id}">What’s your video about?</label>
-      <div class="idea-row"><input id="${id}" type="text" maxlength="60" autocomplete="off" placeholder="a haunted basement"><button type="submit" class="btn btn-primary"><span>${esc(label)}</span></button></div>
+const ideaForm = (id) => `<form class="idea" data-idea-form><label for="${id}">What’s your video about?</label>
+      <div class="idea-row"><input id="${id}" type="text" maxlength="60" autocomplete="off" placeholder="a haunted basement"><button type="submit" class="btn btn-primary"><span>Drop it in</span></button></div>
       <p class="idea-note" data-idea-note aria-live="polite"></p></form>`;
 
 const RENDER = {
   hero(w, site, content) {
     const clips = arr(w.clips).filter((c) => safeUrl(c.poster) || safeUrl(c.video));
-    const trailer = arr(content.widgets).some((x) => x.type === 'premiere' && !x.hidden);
     const facts = arr(arr(content.widgets).find((x) => x.type === 'contact' && !x.hidden)?.facts);
     const data = JSON.stringify(clips.map((c) => ({ title: c.title || '', video: safeUrl(c.preview) || safeUrl(c.video), poster: safeUrl(c.poster) })));
     return `<section class="hero" id="${w.id}" data-widget="hero" aria-labelledby="${w.id}-title">
@@ -206,7 +200,7 @@ const RENDER = {
     <div><p class="hero-sub">${esc(w.sub)}</p>
       <div class="actions">${orderButton(site, w.primary, w.primaryLink)}${button(w.secondary, w.secondaryLink, 'ghost')}</div></div>
     <dl class="facts">${w.status ? `<div class="status"><dt>Right now</dt><dd>${esc(w.status)}</dd></div>` : ''}${facts.map((x) => `<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
-    <div class="gem-side">${trailer ? ideaForm(`${w.id}-idea`, 'Drop it in') : ''}
+    <div class="gem-side">${ideaForm(`${w.id}-idea`)}
   ${clips.length ? `<button type="button" class="next-clip" data-next-clip hidden><span>In the crystal: <b data-clip-name>${esc(clips[0].title)}</b></span><span class="next-label">Cut to next clip</span></button>` : ''}</div>
   </div>
 </div></div></section>`;
@@ -246,17 +240,6 @@ const RENDER = {
     ${arr(w.chips).length ? `<ul class="chips">${arr(w.chips).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
   </div>`, 'section-about'),
   howto: (w) => section(w, `<ol class="tracks" data-tracks style="--n:${Math.max(1, arr(w.items).length)}">${arr(w.items).map((x, i) => `<li class="track-clip tone-${i % 3}" style="--i:${i}"><b aria-hidden="true">${i + 1}</b><div><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div></li>`).join('')}</ol>`, 'section-howto'),
-  premiere(w, site, content) {
-    const clips = allClips(content).map((c) => ({ title: c.title || '', src: safeUrl(c.preview) || safeUrl(c.video), poster: safeUrl(c.poster) }));
-    const address = String(site.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
-    return section(w, `<div class="premiere">
-    <div class="premiere-side">${ideaForm(`${w.id}-idea`, w.button || 'Make my trailer').replace('data-idea-note', 'data-trailer-note')}
-      <div class="after" data-after hidden><div class="actions">${orderButton(site, 'Start this project', '#contact')}<a class="btn btn-ghost" data-save hidden><span>Save the video</span></a></div>
-      <button type="button" class="text-link" data-again>Play it again</button></div>
-      <p class="fine">Made in your browser. Your idea isn’t sent to anyone.</p></div>
-    <div class="screen" data-screen><canvas data-trailer width="1280" height="720" role="img" aria-label="Your trailer" hidden></canvas></div>
-  </div>`, 'section-premiere').replace('<section ', `<section data-premiere data-brand="${esc(site.name)}" data-address="${esc(address)}" data-clips="${esc(JSON.stringify(clips))}" `);
-  },
   contact(w, site) {
     const mail = esc(site.email);
     const url = fiverrUrl(site);
@@ -266,8 +249,9 @@ const RENDER = {
       <div class="actions">${url ? orderButton(site, '', '', 'btn-light') : `<a class="btn btn-light" href="mailto:${mail}?subject=Video%20project"><span>Email me your idea</span></a>`}
       ${showMail ? `<button type="button" class="btn btn-ghost" data-copy="${mail}"><span data-copy-label aria-live="polite">Copy email</span></button>` : ''}</div>
       ${showMail ? `<p class="mail-line"><a href="mailto:${mail}">${mail}</a></p>` : ''}</div>
-    <dl class="facts">${arr(w.facts).map((x) => `<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
-  </div>`, 'section-contact');
+    <div class="contact-side"><div class="gem-end" data-gem-end aria-hidden="true"></div>
+    <dl class="facts">${arr(w.facts).map((x) => `<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl></div>
+  </div>`, 'section-contact').replace('<section ', '<section data-finale ');
   },
   compare: (w) => section(w, w.before && w.after ? `<div class="compare" data-compare data-reveal style="--cut:50%">
     ${img(w.after, w.afterLabel || 'After')}<div class="compare-before">${img(w.before, w.beforeLabel || 'Before')}</div>

@@ -217,7 +217,7 @@ html.motion .story span { color: #8D78C4; transition: color .35s; } html.motion 
 /* contact */
 .section-contact { background: var(--violet-deep); }
 .section-contact .section-head h2 { font-size: clamp(2.7rem, 9vw, 9.6rem); }
-.contact { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 50px clamp(40px, 8vw, 140px); align-items: end; }
+.contact { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 50px clamp(40px, 8vw, 140px); align-items: center; }
 .contact-text { font-size: 1.3rem; }
 .contact .facts > div { border-color: rgba(255, 255, 255, .35); } .contact .facts dt { color: #E9DFFF; }
 .mail-line { margin-top: 18px; overflow-wrap: anywhere; }
@@ -314,17 +314,9 @@ html.motion .story span { color: #8D78C4; transition: color .35s; } html.motion 
 .idea .btn { flex: none; border-radius: 0 6px 6px 0; padding: 0 20px; }
 .idea-note { min-height: 1.6em; margin-top: 6px; color: var(--ink-dim); }
 .hero-foot { grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr); }
-.section-premiere { overflow: clip; background: radial-gradient(60% 80% at 70% 55%, #3A1A85, transparent 72%), var(--bg); }
-.premiere { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
-.section-premiere .shell { position: relative; z-index: 3; } .section-premiere .gem { z-index: 1; }
-.screen { position: relative; aspect-ratio: 16 / 9; min-height: 380px; width: 100%; }
-.screen canvas { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; width: 100%; height: auto; border-radius: 6px; background: var(--bg); }
-html.motion .screen canvas { animation: premiere .9s var(--out); }
-@keyframes premiere { from { clip-path: polygon(50% 8%, 62% 30%, 60% 66%, 50% 92%, 40% 66%, 38% 30%); } to { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%, 0 0); } }
-.is-showing .gem { visibility: hidden; }
-.premiere .idea input { font-size: 1.15rem; }
-.after { margin-top: 6px; } .after .actions { margin: 10px 0 14px; }
-.fine { margin-top: 18px; color: var(--ink-dim); font-size: .98rem; }
+/* the crystal, whole again */
+.section-contact { overflow: clip; } .section-contact .shell { position: relative; z-index: 3; } .section-contact .gem { z-index: 1; }
+.gem-end { height: clamp(260px, 42vh, 440px); } .no-gem .gem-end { display: none; }
 
 /* the crystal on the playhead */
 .gemling { position: absolute; left: -13px; top: -26px; width: 28px; height: 40px; max-width: none; transform-origin: 50% 55%; overflow: visible; }
@@ -344,7 +336,7 @@ html.motion .screen canvas { animation: premiere .9s var(--out); }
   .tracks::after { z-index: 0; }
 .track-clip { z-index: 1; --w: 92%; padding: 22px 20px 26px; gap: 18px; }
   .landing { grid-template-columns: 1fr; } .shard-card:nth-child(n) { margin-top: 0; }
-  .premiere { grid-template-columns: 1fr; } .screen { min-height: 0; order: -1; } .hero .shell { transform-origin: 50% 40%; }
+  .hero .shell { transform-origin: 50% 40%; }
   .hero .gem-side { order: -1; }
   .stack-card { grid-template-columns: 1fr; position: relative; top: 0; } .stack { gap: 18px; }
   .stack-card .thumb { height: auto; border-radius: 10px 10px 0 0; }
@@ -359,7 +351,7 @@ html.motion .screen canvas { animation: premiere .9s var(--out); }
   .radio-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 420px) { .brand small { display: none; } }
-@media (max-width: 360px) { .btn-head { padding: 0 12px; font-size: .9rem; } .brand strong { font-size: 1.1rem; } .premiere .idea-row { flex-wrap: wrap; gap: 8px; } .premiere .idea input { flex-basis: 100%; border-right: 2px solid var(--lilac); border-radius: 6px; } .premiere .idea .btn { flex: 1; border-radius: 6px; } }
+@media (max-width: 360px) { .btn-head { padding: 0 12px; font-size: .9rem; } .brand strong { font-size: 1.1rem; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; } html.js:not(.type-ready) h1 { opacity: 1; }
