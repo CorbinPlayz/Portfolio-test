@@ -33,9 +33,11 @@
   const gather = () => {
     requestAnimationFrame(gather);
     const gem = window.Crystal;
-    if (!gem || !gem.place().finale) return;
     const r = spot.getBoundingClientRect();
-    if (r.top > innerHeight * 1.3 || r.bottom < -200) return;
+    if (!gem || !gem.place().finale || r.top > innerHeight * 1.3 || r.bottom < -200) {
+      if (active) { active = false; was = 1; gem.gather = 0; window.Shards.wipe(); }   // left mid-flight: take the pieces along
+      return;
+    }
     const amount = clamp((r.top + r.height * .5 - innerHeight * .68) / (innerHeight * .42), 0, 1);
     if (amount === was && !(amount > 0 && amount < 1)) return;
     if ((amount > 0 && was === 0) || !portrait) { portrait = gem.portrait(); pieces = window.Shards.solid(portrait, window.Shards.cells(640, 800, 34, 21)); }
