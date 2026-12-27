@@ -305,6 +305,26 @@ html.motion .story span { color: #8D78C4; transition: color .35s; } html.motion 
 @media (min-width: 901px) { .next-clip { grid-auto-flow: column; justify-content: end; align-items: baseline; gap: 14px; } .next-clip b { display: inline; } .hero .next-clip { padding: 0; } }
 @media (min-width: 901px) and (max-height: 840px) { html.holiday .hero-stage { padding-top: 112px; } .hero-stage { padding-bottom: 26px; } .hero h1 { margin: 12px 0 18px; } .hero-sub { font-size: 1.1rem; } .hero .facts > div { padding: 7px 0; } .hero .actions { margin-top: 18px; } }
 
+/* the moves: one trick per card, and the page plays along */
+.moves { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(30px, 4vw, 60px) 22px; }
+.move { position: relative; grid-column: span 6; }
+.move:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: clamp(22px, 3vw, 48px); align-items: end; }
+.move:nth-child(even) { margin-top: 0; } .move:nth-child(odd):not(:first-child) { margin-top: clamp(0px, 5vw, 80px); }
+.move .thumb { border-radius: 6px; }
+.move-text { padding-top: 18px; } .move:first-child .move-text { padding: 0 0 6px; }
+.move h3 { font-size: clamp(1.8rem, 3.2vw, 3.2rem); font-stretch: 85%; transition: font-stretch .5s var(--out); }
+.move:first-child h3 { font-size: clamp(2.2rem, 4.4vw, 4.6rem); }
+.move:hover h3 { font-stretch: 115%; }
+.move p { max-width: 32em; margin-top: 12px; font-size: 1.12rem; color: var(--ink-dim); }
+.move.is-moving { z-index: 111; }
+.page-move { position: fixed; inset: 0; z-index: 110; pointer-events: none; opacity: 0; transition: opacity .18s ease-in; }
+.page-move.is-on { opacity: 1; transition: opacity .3s var(--out); }
+.is-freeze { backdrop-filter: blur(5px) grayscale(1); -webkit-backdrop-filter: blur(5px) grayscale(1); background: rgba(18, 8, 43, .35); }
+.is-flashback { backdrop-filter: grayscale(1) contrast(.85); -webkit-backdrop-filter: grayscale(1) contrast(.85); }
+.is-flashback::after { content: ""; position: absolute; inset: 0; background: #E9E6EE; animation: remember 1s var(--out) both; }
+@keyframes remember { from { opacity: .6; } to { opacity: .08; } }
+.is-blackout { background: rgba(4, 1, 12, .93); } .page-move.is-blackout { transition-duration: .7s; }
+
 /* the visitor's idea */
 .gem-side { display: grid; gap: 10px; justify-items: stretch; }
 .idea label { display: block; margin-bottom: 8px; font-weight: 700; color: var(--gold); }
@@ -335,6 +355,7 @@ html.motion .story span { color: #8D78C4; transition: color .35s; } html.motion 
   .btn { flex: 1 1 auto; } .btn-head { flex: none; }
   .tracks::after { z-index: 0; }
 .track-clip { z-index: 1; --w: 92%; padding: 22px 20px 26px; gap: 18px; }
+  .move, .move:first-child { grid-column: 1 / -1; display: block; } .move:nth-child(n) { margin-top: 0; } .move:first-child .move-text { padding-top: 18px; }
   .landing { grid-template-columns: 1fr; } .shard-card:nth-child(n) { margin-top: 0; }
   .hero .shell { transform-origin: 50% 40%; }
   .hero .gem-side { order: -1; }
@@ -357,4 +378,4 @@ html.motion .story span { color: #8D78C4; transition: color .35s; } html.motion 
   html { scroll-behavior: auto; } html.js:not(.type-ready) h1 { opacity: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-@media print { .shards, .dock, .snow, .lights, .snowcap, .gem, .ticker, .hint { display: none !important; } }
+@media print { .page-move, .shards, .dock, .snow, .lights, .snowcap, .gem, .ticker, .hint { display: none !important; } }

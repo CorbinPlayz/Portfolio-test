@@ -24,7 +24,7 @@
     const shell = stage.querySelector('.shell');
     const dock = document.querySelector('[data-dock]');
     const cards = [...document.querySelectorAll('[data-shard]')].slice(0, POSE.length);
-    let pin = 0, len = 1, sp = 0, view = 0, width = 0, spots = [], pieces = [], last = 0, seenY = -1, tidy = true;
+    let pin = 0, len = 1, sp = 0, view = 0, width = 0, spots = [], pieces = [], last = 0, seenY = -1, tidy = true, drew = false;
 
     const layout = () => {
       view = innerHeight - (dock?.offsetHeight || 0);
@@ -90,11 +90,12 @@
       const a = (sp - BURST) / .36;
       const flash = sp < BURST ? clamp((sp - BURST + .022) / .022, 0, 1) * .5 : clamp(1 - a / .16, 0, 1) * .5;
       if (Dive.frame && a >= 0 && a < 1) window.Shards.paint((ctx, w, h) => {
+        drew = true;
         window.Shards.draw(ctx, Dive.frame, pieces, a, { w, h });
         if (flash) { ctx.fillStyle = `rgba(226, 205, 255, ${flash.toFixed(3)})`; ctx.fillRect(0, 0, w, h); }
       });
-      else if (flash > 0 && sp < BURST && sp > .5) window.Shards.paint((ctx, w, h) => { ctx.fillStyle = `rgba(226, 205, 255, ${flash.toFixed(3)})`; ctx.fillRect(0, 0, w, h); });
-      else if (scrollY < pin + len + innerHeight) window.Shards.wipe();
+      else if (flash > 0 && sp < BURST && sp > .5) window.Shards.paint((ctx, w, h) => { drew = true; ctx.fillStyle = `rgba(226, 205, 255, ${flash.toFixed(3)})`; ctx.fillRect(0, 0, w, h); });
+      else if (drew) { window.Shards.wipe(); drew = false; }
       land();
     };
 

@@ -186,6 +186,30 @@
     $$('.btn').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', .1)));
   }
 
+  /* ---------- the moves: point at a card and the page does the same edit ---------- */
+  const veil = $('[data-page-move]');
+  if (fine && !still && !preview && veil) {
+    let timer, card = null;
+    const undo = () => { clearTimeout(timer); veil.className = 'page-move'; card?.classList.remove('is-moving'); card = null; window.Frozen = false; };
+    $$('[data-move]').forEach((el) => {
+      if (el.dataset.move === 'none') return;
+      const t = $('.thumb', el);
+      t.addEventListener('pointerenter', () => { undo(); timer = setTimeout(() => { card = el; el.classList.add('is-moving'); veil.classList.add('is-on', `is-${el.dataset.move}`); window.Frozen = el.dataset.move === 'freeze'; }, 260); }); // only when they mean it
+      t.addEventListener('pointerleave', undo); t.addEventListener('click', undo);
+    });
+    addEventListener('scroll', () => { if (card && !card.matches(':hover')) undo(); }, { passive: true });
+  }
+  /* no mouse: the card in the middle of the screen plays by itself */
+  if (!fine && !still && !saveData && !preview) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      const t = e.target; let v = $('video', t);
+      if (!e.isIntersecting) { v?.pause(); v?.classList.remove('is-ready'); return; }
+      if (!v) { v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.src = t.dataset.preview; v.addEventListener('playing', () => v.classList.add('is-ready')); $('.play', t).before(v); }
+      v.play().catch(() => {});
+    }), { rootMargin: '-35% 0px -35% 0px' });
+    $$('.move .thumb[data-preview]').forEach((t) => io.observe(t));
+  }
+
   /* ---------- moving strip: runs with the scroll ---------- */
   if (!still) $$('[data-ticker]').forEach((track) => {
     let x = 0, speed = 40, last = performance.now(), lastY = scrollY, onScreen = true;
