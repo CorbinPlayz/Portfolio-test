@@ -81,26 +81,5 @@
   const wipe = () => { if (dirty) { ctx.clearRect(0, 0, canvas.width, canvas.height); dirty = false; } };
   const paint = (fn) => { if (!ctx) return; ctx.clearRect(0, 0, canvas.width, canvas.height); dirty = true; fn(ctx, W, H); };
 
-  /* breaking glass, made on the spot: a noise crack and a few falling pings */
-  let ac;
-  const smash = () => {
-    if (!window.Sound?.on() || !navigator.userActivation?.hasBeenActive) return;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    ac = ac || new Ctx(); ac.resume().catch(() => {});
-    const t = ac.currentTime, out = ac.createGain(); out.gain.value = .22; out.connect(ac.destination);
-    const noise = ac.createBufferSource(), buf = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 5;
-    noise.buffer = buf;
-    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2400;
-    noise.connect(hp); hp.connect(out); noise.start(t);
-    for (let i = 0; i < 9; i += 1) {
-      const o = ac.createOscillator(), g = ac.createGain(), s = t + .02 + Math.random() * .4;
-      o.frequency.value = 2200 + Math.random() * 4200;
-      g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.16, s + .004); g.gain.exponentialRampToValueAtTime(.0001, s + .3);
-      o.connect(g); g.connect(out); o.start(s); o.stop(s + .32);
-    }
-  };
-
-  window.Shards = { cells, solid, draw, paint, wipe, smash };
+  window.Shards = { cells, solid, draw, paint, wipe };
 })();

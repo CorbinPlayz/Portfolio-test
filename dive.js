@@ -85,7 +85,8 @@
 
       const crossed = (before < BURST) !== (sp < BURST);
       if (sp >= BURST && sp < 1 && (!Dive.frame || crossed)) Dive.frame = api.snap(BURST - .001);
-      if (crossed && sp >= BURST && sp - before < .3) window.Shards.smash();
+      if (crossed && sp >= BURST && sp - before < .3) window.Sound?.play('shatter', .5);
+      if (before < .27 && sp >= .27 && sp - before < .3) window.Sound?.play('dive', .45);
       const a = (sp - BURST) / .36;
       const flash = sp < BURST ? clamp((sp - BURST + .022) / .022, 0, 1) * .5 : clamp(1 - a / .16, 0, 1) * .5;
       if (Dive.frame && a >= 0 && a < 1) window.Shards.paint((ctx, w, h) => {
