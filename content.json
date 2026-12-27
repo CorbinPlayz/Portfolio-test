@@ -143,6 +143,40 @@
       ]
     },
     {
+      "id": "moves",
+      "type": "moves",
+      "season": "always",
+      "title": "The moves.",
+      "note": "Small edits that change how a video feels. On a computer, point at one and watch this page do it too.",
+      "nav": "Moves",
+      "items": [
+        {
+          "title": "The cold open",
+          "desc": "Starts on the scare, freezes it, then rewinds to how the night began. You’re hooked before the title shows up.",
+          "video": "assets/move-cold-open.mp4",
+          "preview": "assets/previews/move-cold-open.mp4",
+          "poster": "assets/move-cold-open.jpg",
+          "effect": "freeze"
+        },
+        {
+          "title": "The flashback",
+          "desc": "A white flash, the color drains, and an earlier clue is back on screen right when it matters.",
+          "video": "assets/move-flashback.mp4",
+          "preview": "assets/previews/move-flashback.mp4",
+          "poster": "assets/move-flashback.jpg",
+          "effect": "flashback"
+        },
+        {
+          "title": "The save",
+          "desc": "The recording had no real ending, so the last scare became one: the door opens, cut to black, roll the end card.",
+          "video": "assets/move-save.mp4",
+          "preview": "assets/previews/move-save.mp4",
+          "poster": "assets/move-save.jpg",
+          "effect": "blackout"
+        }
+      ]
+    },
+    {
       "id": "start",
       "type": "howto",
       "season": "always",

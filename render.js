@@ -28,6 +28,15 @@ export const WIDGETS = {
     ])],
     defaults: { title: 'New videos', items: [] },
   },
+  moves: {
+    name: 'The moves', icon: '✂', about: 'Short clips that each show one editing trick. The page copies the trick when a visitor points at the card.',
+    fields: [list('items', 'Moves', 'move', [
+      f('title', 'Name of the move'), f('desc', 'What it does for the video', 'area'), f('video', 'Video file', 'video'),
+      f('preview', 'Small silent version for hovering (optional)', 'video'), f('poster', 'Still image', 'image'),
+      f('effect', 'What the page does', 'select', { options: [['none', 'Nothing'], ['flashback', 'Flashes and drains to gray'], ['freeze', 'Freezes and blurs'], ['blackout', 'Lights go out']] }),
+    ])],
+    defaults: { title: 'The moves', items: [] },
+  },
   cards: {
     name: 'Cards', icon: '▤', about: 'Services get a live format viewer. Cards that all have links become a big link list.',
     fields: [list('items', 'Cards', 'card', [
@@ -220,6 +229,7 @@ const RENDER = {
     }
     return section(w, `<div class="reel" data-reel tabindex="0" role="group" aria-label="${esc(w.title || 'Videos')}, scrolls sideways">${items.map((v) => `<article class="frame">${thumb(v)}${caption(v)}</article>`).join('')}</div>`, 'section-reel');
   },
+  moves: (w) => section(w, `<div class="moves">${arr(w.items).map((v, i) => `<article class="move" data-move="${['flashback', 'freeze', 'blackout'].includes(v.effect) ? v.effect : 'none'}">${thumb(v)}<div class="move-text"><h3>${esc(v.title || 'Untitled')}</h3>${v.desc ? `<p>${esc(v.desc)}</p>` : ''}</div></article>`).join('')}</div>`, 'section-moves'),
   cards(w, site, content) {
     const items = arr(w.items);
     if (items.length && items.every((c) => safeUrl(c.link))) {
