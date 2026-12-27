@@ -170,6 +170,7 @@
       hint.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
     }, { passive: true });
     if (!still && !saveData) $$('.thumb[data-video]').forEach((thumb) => {
+      if (thumb.closest('[data-moves]')) return;           // these play by themselves
       let video;
       thumb.addEventListener('pointerenter', () => {
         if (!video) {
@@ -186,29 +187,58 @@
     $$('.btn').forEach((b) => b.addEventListener('pointerenter', () => sfx('hover', .1)));
   }
 
-  /* ---------- the moves: point at a card and the page does the same edit ---------- */
-  const veil = $('[data-page-move]');
-  if (fine && !still && !preview && veil) {
-    let timer, card = null;
-    const undo = () => { clearTimeout(timer); veil.className = 'page-move'; card?.classList.remove('is-moving'); card = null; window.Frozen = false; };
-    $$('[data-move]').forEach((el) => {
-      if (el.dataset.move === 'none') return;
-      const t = $('.thumb', el);
-      t.addEventListener('pointerenter', () => { undo(); timer = setTimeout(() => { card = el; el.classList.add('is-moving'); veil.classList.add('is-on', `is-${el.dataset.move}`); window.Frozen = el.dataset.move === 'freeze'; }, 260); }); // only when they mean it
-      t.addEventListener('pointerleave', undo); t.addEventListener('click', undo);
+  /* ---------- edit tabs: switching is a cut, and each tab opens with its own kind of edit ---------- */
+  $$('[data-moves]').forEach((root) => {
+    const tabs = $$('[role="tab"]', root), panels = $$('[role="tabpanel"]', root);
+    const plays = !still && !saveData && !preview;
+    let at = 0, seen = false, last = 0, running = [];
+    const line = (tab, video) => { const a = $('i', tab).animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: video.duration * 1000, fill: 'forwards' }); running.push(a); };
+    const stop = () => { running.forEach((a) => a.cancel()); running = []; $$('video', root).forEach((v) => { v.pause(); v.classList.remove('is-ready'); }); };
+    /* the clip runs through once, then hands back to the still and its play button */
+    const roll = () => {
+      const t = $('.thumb[data-preview]', panels[at]);
+      if (!plays || !seen || !t) return;
+      let v = $('video', t);
+      if (!v) {
+        v = document.createElement('video');
+        v.muted = v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.src = t.dataset.preview;
+        const tab = tabs[at];
+        v.addEventListener('playing', () => { if (v.paused || !tab.matches('[aria-selected="true"]')) return; v.classList.add('is-ready'); line(tab, v); });
+        v.addEventListener('ended', () => v.classList.remove('is-ready'));
+        $('.play', t).before(v);
+      }
+      v.currentTime = 0; v.play().catch(() => {});
+    };
+    const enter = (panel) => {
+      const now = performance.now(), calm = now - last > 500; last = now;
+      const card = $('.move', panel), t = $('.thumb', panel);
+      if (still || !card || !t) return;
+      const go = (el, from, to, duration, extra) => running.push(el.animate([from, to], { duration, easing: 'cubic-bezier(.16, 1, .3, 1)', ...extra }));
+      if ($('p', card)) go($('p', card), { opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }, 450);
+      if (!calm) return;                                   // clicking through fast: plain cuts, never a strobe
+      const move = card.dataset.move;
+      if (move === 'freeze') go(t, { filter: 'grayscale(1) blur(9px)' }, { filter: 'grayscale(0) blur(0px)' }, 900);
+      if (move === 'flashback') { go(t, { filter: 'grayscale(1)' }, { filter: 'grayscale(0)' }, 1500, { easing: 'ease-in' }); go(t, { opacity: 1 }, { opacity: 0 }, 700, { pseudoElement: '::after' }); }
+      if (move === 'blackout') go(t, { opacity: 1 }, { opacity: 0 }, 1000, { pseudoElement: '::after', easing: 'cubic-bezier(.77, 0, .18, 1)' });
+    };
+    const pick = (i, focus) => {
+      if (focus) tabs[i].focus();
+      if (i === at) return;
+      stop(); at = i;
+      tabs.forEach((t, n) => { t.setAttribute('aria-selected', n === i); t.tabIndex = n === i ? 0 : -1; });
+      panels.forEach((p, n) => p.classList.toggle('is-on', n === i));
+      enter(panels[i]); roll();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => pick(i));
+      t.addEventListener('keydown', (e) => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to !== undefined) { e.preventDefault(); pick((to + tabs.length) % tabs.length, true); }
+      });
     });
-    addEventListener('scroll', () => { if (card && !card.matches(':hover')) undo(); }, { passive: true });
-  }
-  /* no mouse: the card in the middle of the screen plays by itself */
-  if (!fine && !still && !saveData && !preview) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => {
-      const t = e.target; let v = $('video', t);
-      if (!e.isIntersecting) { v?.pause(); v?.classList.remove('is-ready'); return; }
-      if (!v) { v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.src = t.dataset.preview; v.addEventListener('playing', () => v.classList.add('is-ready')); $('.play', t).before(v); }
-      v.play().catch(() => {});
-    }), { rootMargin: '-35% 0px -35% 0px' });
-    $$('.move .thumb[data-preview]').forEach((t) => io.observe(t));
-  }
+    root.addEventListener('click', (e) => { if (e.target.closest('.thumb')) stop(); }); // the player takes over
+    new IntersectionObserver(([e]) => { if (e.isIntersecting === seen) return; seen = e.isIntersecting; if (seen) roll(); else stop(); }, { rootMargin: '-40% 0px -40% 0px' }).observe(root);
+  });
 
   /* ---------- moving strip: runs with the scroll ---------- */
   if (!still) $$('[data-ticker]').forEach((track) => {

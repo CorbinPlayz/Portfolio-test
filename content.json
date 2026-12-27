@@ -146,12 +146,13 @@
       "id": "moves",
       "type": "moves",
       "season": "always",
-      "title": "The moves.",
-      "note": "Small edits that change how a video feels. On a computer, point at one and watch this page do it too.",
-      "nav": "Moves",
+      "title": "How it starts, turns and ends.",
+      "note": "",
+      "nav": "Edits",
       "items": [
         {
-          "title": "The cold open",
+          "tab": "Intros",
+          "title": "Horror game intro",
           "desc": "Most intros say hello. This one gives you a reason to stay.",
           "video": "assets/move-cold-open.mp4",
           "preview": "assets/previews/move-cold-open.mp4",
@@ -159,16 +160,18 @@
           "effect": "freeze"
         },
         {
-          "title": "The flashback",
-          "desc": "A white flash, the color drains, and an earlier clue is back on screen right when it matters.",
+          "tab": "Flashbacks",
+          "title": "Horror game flashback",
+          "desc": "For when a clue from ten minutes ago suddenly matters.",
           "video": "assets/move-flashback.mp4",
           "preview": "assets/previews/move-flashback.mp4",
           "poster": "assets/move-flashback.jpg",
           "effect": "flashback"
         },
         {
-          "title": "The save",
-          "desc": "The recording had no real ending, so the last scare became one: the door opens, cut to black, roll the end card.",
+          "tab": "Outros",
+          "title": "Horror game outro",
+          "desc": "Not every recording comes with an ending. Yours will still have one.",
           "video": "assets/move-save.mp4",
           "preview": "assets/previews/move-save.mp4",
           "poster": "assets/move-save.jpg",

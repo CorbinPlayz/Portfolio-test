@@ -285,7 +285,7 @@
     const jump = scrollY - lastY; lastY = scrollY;
     const scrolled = clamp(jump, -90, 90);                    // a jump to another section should not sweep the snow away
     if (Math.abs(jump) > 2 || scrollY < 120) document.body.classList.toggle('lights-up', jump > 0 && scrollY > 120);
-    if (!document.hidden && dt > 0 && !window.Frozen) {
+    if (!document.hidden && dt > 0) {
       moveLights(dt, now / 1000, scrolled / dt);
       if (ctx) moveSnow(dt, now / 1000, scrolled);
     }
