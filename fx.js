@@ -47,7 +47,7 @@
         h.el.style.fontSize = '100px'; h.el.style.whiteSpace = 'nowrap';
         const longest = Math.max(...lines.map((l) => { l.style.display = 'inline-block'; const w = l.getBoundingClientRect().width; l.style.display = ''; return w; }));
         const share = innerWidth > 900 ? h.fit : 1;
-        const byHeight = lines.length > 1 ? innerHeight * (innerWidth > 900 ? .3 : .2) : 9999;
+        const byHeight = lines.length > 1 ? innerHeight * (innerWidth > 900 ? .185 : .2) : 9999;
         h.el.style.fontSize = `${Math.min(inner(h.el.parentElement) * share / longest * 100 * .985, byHeight).toFixed(1)}px`;
       } else {                                           // freeze the line breaks so stretching never reflows
         const words = $$('.word', h.el);
@@ -211,7 +211,7 @@
     addEventListener('scroll', scrolled, { passive: true }); addEventListener('resize', scrolled);
     if (still) { headings.forEach((h) => h.chars.forEach((c) => c.el.classList.add('in'))); return; }
     let last = performance.now();
-    const loop = (now) => { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!document.hidden) stretch(now, dt); requestAnimationFrame(loop); };
+    const loop = (now) => { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (!document.hidden) stretch(now, dt); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
 })();

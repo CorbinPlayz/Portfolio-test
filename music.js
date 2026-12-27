@@ -34,7 +34,9 @@
       analyser.smoothingTimeConstant = .72;
       data = new Uint8Array(analyser.frequencyBinCount);
       context.source.connect(analyser);
-      analyser.connect(context.ac.destination);
+      const tone = context.ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 20000;
+      analyser.connect(tone); tone.connect(context.ac.destination);
+      Music.muffle = (k) => tone.frequency.setTargetAtTime(20000 * (420 / 20000) ** k, context.ac.currentTime, .06);  // 1 = inside the crystal
     } catch { analyser = null; }
   };
 

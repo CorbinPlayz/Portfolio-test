@@ -65,6 +65,9 @@ In the repository's Settings, under Pages, set **Source** to **GitHub Actions**.
 | File | What it does |
 | --- | --- |
 | `crystal.js` | The amethyst in the hero. A WebGL shader traces light through it and shows the hero clips inside. If WebGL is missing, the hero works without it. |
+| `dive.js`, `shards.js` | The opening scene: falling into the crystal, the shatter, and the pieces landing as the first videos section. It always uses whichever videos section sits right after the hero |
+| `idea.js` | The visitor's idea in the crystal (kept in their browser and filled into the email), and the crystal rebuilding itself in the contact section |
+| `mascot.js` | The small crystal on the timeline |
 | `fx.js` | Stretching headings, stacked videos, the format viewer and the draggable reel |
 | `app.js` | The timeline bar, player, radio and hover previews |
 | `holiday.js` | Lights, falling snow, and the snow that settles on the timeline bar |
