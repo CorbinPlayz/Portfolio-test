@@ -24,7 +24,9 @@
     a.volume = volume; a.currentTime = 0;
     a.play().catch(() => {});
   };
-  window.Sound = { on: () => soundOn && !preview };
+  window.Sound = { play: sfx };
+  // the crystal's sounds have to land on time, so fetch them once the page has settled
+  if (soundOn && !preview && !saveData) addEventListener('load', () => setTimeout(() => ['dive', 'shatter', 'rebuild'].forEach((n) => { sounds[n] = new Audio(`assets/anim/sfx/${n}.mp3`); sounds[n].preload = 'auto'; }), 1500), { once: true });
   const soundBtn = $('[data-sound]');
   if (soundBtn) {
     const paint = () => { soundBtn.textContent = `Sound effects ${soundOn ? 'on' : 'off'}`; soundBtn.setAttribute('aria-pressed', String(soundOn)); };

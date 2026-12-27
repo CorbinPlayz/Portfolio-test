@@ -1,15 +1,15 @@
-# Sound credits — Pixabay
+# Sound credits: ElevenLabs
 
-All sound effects in this folder were downloaded from Pixabay (https://pixabay.com/)
-under the Pixabay Content License (free for commercial use, no attribution
-required; credited here for provenance).
+Every sound effect in this folder was generated with ElevenLabs Sound Effects v3
+on 2026-12-27, then trimmed and levelled. They replace the earlier Pixabay set.
+Make any new sound effect for this site the same way.
 
-| File | Title | Author | Source page |
-|---|---|---|---|
-| `click.mp3` | Soft UI Click | Universfield | https://pixabay.com/sound-effects/film-special-effects-soft-ui-click-147352/ |
-| `whoosh.mp3` | Whoosh3 | ksjsbwuil | https://pixabay.com/sound-effects/technology-whoosh3-481204/ |
-| `chime.mp3` | New Notification 07 | Universfield | https://pixabay.com/sound-effects/film-special-effects-new-notification-07-210334/ |
-| `riser.mp3` | Cinematic Riser 03 | DRAGON-STUDIO | https://pixabay.com/sound-effects/film-special-effects-cinematic-riser-03-414575/ |
-| `hover.mp3` | Minimalist Button Hover Sound Effect | Lesiakower | https://pixabay.com/sound-effects/film-special-effects-minimalist-button-hover-sound-effect-399749/ |
-
-Downloaded 2026-12-23. Do not add audio from any other source to this site.
+| File | Plays when | Prompt |
+|---|---|---|
+| `hover.mp3` | the mouse reaches a button | Tiny soft crystal tick, very short, delicate, close-mic |
+| `click.mp3` | a section is picked on the timeline | Single crisp interface click, small glass tap, short and dry, close-mic |
+| `whoosh.mp3` | a video opens | Smooth gentle air swoosh passing by, soft wind only, no impact |
+| `chime.mp3` | the email is copied, or sound is switched | Warm friendly two-note glass bell chime, gentle, clear, short decay |
+| `dive.mp3` | you fall into the crystal | Deep soft plunge into a resonant glass chamber, low airy whoosh, muffled underwater tail |
+| `shatter.mp3` | the crystal bursts | Large crystal shattering, sharp bright glass transient, glittering shards scattering and tinkling away |
+| `rebuild.mp3` | the crystal becomes whole again | Magical crystal shimmer rising in pitch, sparkling glass chimes swelling up, ending on a bright resonant bell |

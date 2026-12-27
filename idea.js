@@ -44,7 +44,7 @@
       active = true;
       const at = gem.place(), k = at.r / 300;
       window.Shards.paint((c) => { c.save(); c.translate(at.x - 320 * k, at.y - 400 * k); c.scale(k, k); window.Shards.draw(c, portrait, pieces, amount * .97, { w: 640, h: 800, reach: 1.5, edge: '' }); c.restore(); });
-    } else if (active) { active = false; window.Shards.wipe(); if (was > 0) gem.cheer(); }
+    } else if (active) { active = false; window.Shards.wipe(); if (was > 0) { gem.cheer(); window.Sound?.play('rebuild', .35); } }
     was = amount;
   };
   requestAnimationFrame(gather);
