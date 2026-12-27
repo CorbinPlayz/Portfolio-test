@@ -3,16 +3,18 @@
 (() => {
   'use strict';
   const canvas = document.querySelector('[data-gem]');
-  const spot = document.querySelector('[data-gem-spot]');
-  if (!canvas || !spot) return;
-  const hero = canvas.closest('.hero');
+  const heroSpot = document.querySelector('[data-gem-spot]');
+  if (!canvas || !heroSpot) return;
+  const hero = canvas.closest('.hero'), stage = hero.querySelector('.hero-stage');
+  const finale = document.querySelector('[data-premiere]'), finaleSpot = finale?.querySelector('[data-screen]');
+  let host = stage, spot = heroSpot;                 // one crystal: it lives in the hero, then moves to the trailer
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const saveData = Boolean(navigator.connection && navigator.connection.saveData);
   let clips = [];
   try { clips = JSON.parse(canvas.dataset.clips); } catch { /* none */ }
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
-  const giveUp = () => { hero.classList.add('no-gem'); canvas.remove(); };
+  const giveUp = () => { hero.classList.add('no-gem'); finale?.classList.add('no-gem'); canvas.remove(); };
   if (!gl) { giveUp(); return; }
 
   /* ---------- geometry: six sides, two six-sided points, slightly irregular like a real one ---------- */
@@ -33,42 +35,93 @@
   const FRAG = `
 precision highp float;
 uniform vec2 uRes, uCen;
-uniform float uR, uTime, uBass, uCut, uSeason, uGrow;
+uniform float uR, uTR, uView, uIn, uCrack, uIdeaOn, uTime, uBass, uCut, uSeason, uGrow;
+uniform vec2 uLook;
 uniform mat3 uM;
 uniform vec4 uP[${N}];
-uniform sampler2D uText, uVid;
+uniform sampler2D uText, uVid, uIdea;
+
+float fade(float e, float x){ x = clamp(x / e, 0., 1.); return 1. - x * x * (3. - 2. * x); }
+vec2 spread(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+/* nearest two points of a jittered grid: the line between them is a crack, the offset tilts the pane */
+vec3 crack(vec2 p){
+  vec2 g = floor(p), f = fract(p), own = vec2(0.); float a = 9., b = 9.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 c = vec2(float(i), float(j)), r = c + spread(g + c) - f; float l = length(r);
+    if (l < a) { b = a; a = l; own = spread(g + c + 7.) - .5; } else if (l < b) b = l;
+  }
+  return vec3(own, b - a);
+}
 
 vec3 scene(vec2 h){
   vec2 u = h / vec2(3.1, 1.744) + .5;
   u = 1. - abs(mod(u, 2.) - 1.);
   vec3 c = texture2D(uVid, u).rgb;
   c = pow(c, vec3(.82)) * 1.12 + vec3(.05, .02, .1);
-  vec2 t = (uCen + h * uR) / uRes;
+  vec2 t = (uCen + h * uTR) / uRes;
   if (t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1.) { vec4 w = texture2D(uText, t); c = mix(c, w.rgb / max(w.a, .001), w.a); }
+  vec2 e = h / vec2(2.3, 1.294) + .5; e = 1. - abs(mod(e, 2.) - 1.); e.x = mod(floor(h.x / 2.3 + .5), 2.) == 0. ? e.x : 1. - e.x;
+  vec4 idea = texture2D(uIdea, e);
+  c = mix(c * (1. - .35 * uIdeaOn), idea.rgb / max(idea.a, .001), idea.a * uIdeaOn);
   return c;
 }
 vec3 env(vec3 o, vec3 d){
   vec3 c = mix(vec3(.13, .05, .34), vec3(.58, .38, 1.), smoothstep(-.7, 1., d.y));
-  c += vec3(1., .95, 1.) * 1.5 * smoothstep(.16, 0., abs(d.x - .52) - .09) * smoothstep(-.5, .2, d.y);
-  c += vec3(.95, .45, 1.) * .9 * smoothstep(.14, 0., abs(d.x + .72) - .07);
+  c += vec3(1., .95, 1.) * 1.5 * fade(.16, abs(d.x - .52) - .09) * smoothstep(-.5, .2, d.y);
+  c += vec3(.95, .45, 1.) * .9 * fade(.14, abs(d.x + .72) - .07);
   c += vec3(1.) * smoothstep(.75, .97, d.y);
   if (uSeason > 0.) {
     float a = atan(d.x, d.z) * 4.; float k = floor(a); vec2 q = vec2(fract(a) - .5, (d.y - .18 - .1 * sin(k * 2.4)) * 3.2);
     float lit = .55 + .45 * sin(uTime * 2.2 + k * 1.9) + uBass;
     vec3 hue = k - 3. * floor(k / 3.) < .5 ? vec3(1., .36, .54) : k - 3. * floor(k / 3.) < 1.5 ? vec3(1., .8, .36) : vec3(.36, .94, .77);
-    c += hue * smoothstep(.34, .05, length(q)) * lit * 1.8 * uSeason;
+    c += hue * (1. - smoothstep(.05, .34, length(q))) * lit * 1.8 * uSeason;
   }
-  if (d.z < -.12) { vec2 h = o.xy + d.xy / -d.z * (o.z + 1.5); c = mix(c, scene(h), smoothstep(-.12, -.42, d.z)); }
+  if (d.z < -.12) { vec2 h = o.xy + d.xy / -d.z * (o.z + 1.5); c = mix(c, scene(h), (1. - smoothstep(-.42, -.12, d.z))); }
   return c;
 }
 void main(){
+  if (uIn > 0.) {
+    /* inside: the camera drifts through the body while the walls mirror each other */
+    vec2 s = (gl_FragCoord.xy - uCen) / uView;
+    vec3 k = crack(s * 4.6 + 3.);
+    float hit = smoothstep(length(s) * .8, length(s) * .8 + .12, uCrack);
+    s += k.xy * hit * .16;
+    vec3 pos = uM * vec3(uLook.x * .16, uLook.y * .3, mix(.36, -.22, uIn));
+    vec3 d = uM * normalize(vec3(s * mix(1.1, 2.1, uIn), -1.));
+    vec3 col = vec3(0.); float dist = 0., glint = 0., left = 1.;
+    for (int b = 0; b < 6; b++) {
+      float t1 = 1e5, t2 = 1e5; vec3 m = vec3(0.);
+      for (int i = 0; i < ${N}; i++) {
+        float dn = dot(uP[i].xyz, d);
+        if (dn > 1e-4) { float t = (uP[i].w - dot(uP[i].xyz, pos)) / dn; if (t < t1) { t2 = t1; t1 = t; m = uP[i].xyz; } else if (t < t2) t2 = t; }
+      }
+      t1 = max(t1, 0.); dist += t1; pos += d * t1;
+      glint += fade(.03, t2 - t1) * exp(-float(b) * .7);
+      vec3 tint = exp(-vec3(.3, .62, .06) * dist * .42);
+      vec3 rr = refract(d, -m, 1.305), g = refract(d, -m, 1.32), bb = refract(d, -m, 1.336);
+      if (dot(g, g) > 0.) {
+        if (dot(bb, bb) == 0.) bb = g;
+        vec3 w = pos * uM; float pass = left * .78;
+        col += pass * tint * vec3(env(w, rr * uM).r, env(w, g * uM).g, env(w, bb * uM).b);
+        left -= pass;
+      }
+      if (left < .06) break;
+      d = reflect(d, -m);
+    }
+    col += left * vec3(.34, .16, .8) * exp(-dist * .12);
+    col += vec3(.86, .7, 1.) * glint * .42;
+    col += vec3(.45, .15, .9) * uBass * .3;
+    col = mix(col, vec3(.97, .92, 1.), fade(.035, k.z) * hit * .85);
+    col = col / (1. + max(0., max(col.r, max(col.g, col.b)) - 1.) * .6);
+    gl_FragColor = vec4(col, 1.); return;
+  }
   vec2 q = (gl_FragCoord.xy - uCen) / (uR * uGrow);
   float slice = step(.1, q.y - q.x * .35) - step(q.y - q.x * .35, -.42);
   q.x += slice * uCut * .5;
   float r = length(q * vec2(1., .72));
   float halo = exp(-r * r * 2.4) * (.3 + uBass * .35);
   vec4 base = vec4(vec3(.55, .28, 1.) * halo, halo * .35);
-  if (length(q) > 1.62) { gl_FragColor = base * smoothstep(2.6, 1.62, length(q)); return; }
+  if (length(q) > 1.62) { gl_FragColor = base * (1. - smoothstep(1.62, 2.6, length(q))); return; }
 
   vec3 lo = uM * vec3(q, 4.);
   vec3 ld = uM * normalize(vec3(q * .08, -1.));
@@ -85,7 +138,7 @@ void main(){
   float fres = .04 + .96 * pow(1. - max(0., dot(-ld, n)), 5.);
   vec3 wp = pos * uM;
   vec3 col = env(wp, normalize(reflect(ld, n) * uM)) * min(1., fres * 1.6 + .05);
-  col += vec3(.9, .78, 1.) * smoothstep(.028, 0., tn - tn2) * .75;
+  col += vec3(.9, .78, 1.) * fade(.028, tn - tn2) * .75;
 
   vec3 d = refract(ld, n, 1. / 1.42);
   float dist = 0., glint = 0.; bool done = false;
@@ -97,11 +150,11 @@ void main(){
       if (dn > 1e-4) { float t = (uP[i].w - dot(uP[i].xyz, pos)) / dn; if (t < t1) { t2 = t1; t1 = t; m = uP[i].xyz; } else if (t < t2) t2 = t; }
     }
     t1 = max(t1, 0.); dist += t1; pos += d * t1;
-    glint += smoothstep(.02, 0., t2 - t1) * exp(-float(b) * .8);
+    glint += fade(.02, t2 - t1) * exp(-float(b) * .8);
     vec3 tint = exp(-deep * dist * .46);
     vec3 g = refract(d, -m, 1.42);
     if (dot(g, g) > 0.) {
-      vec3 rr = refract(d, -m, 1.385), bb = refract(d, -m, 1.465);
+      vec3 rr = refract(d, -m, 1.408), bb = refract(d, -m, 1.434);
       if (dot(bb, bb) == 0.) bb = g;
       vec3 w = pos * uM;
       col += tint * vec3(env(w, rr * uM).r, env(w, g * uM).g, env(w, bb * uM).b) * (1. - fres);
@@ -129,20 +182,20 @@ void main(){
   gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p');
   gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ['uRes', 'uCen', 'uR', 'uTime', 'uBass', 'uCut', 'uSeason', 'uGrow', 'uM', 'uP', 'uText', 'uVid'].forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
-  gl.uniform4fv(U.uP, planes); gl.uniform1i(U.uText, 0); gl.uniform1i(U.uVid, 1);
+  ['uRes', 'uCen', 'uR', 'uTime', 'uBass', 'uCut', 'uSeason', 'uGrow', 'uM', 'uP', 'uText', 'uVid', 'uIdea', 'uTR', 'uView', 'uIn', 'uCrack', 'uIdeaOn', 'uLook'].forEach((k) => { U[k] = gl.getUniformLocation(prog, k); });
+  gl.uniform4fv(U.uP, planes); gl.uniform1i(U.uText, 0); gl.uniform1i(U.uVid, 1); gl.uniform1i(U.uIdea, 2);
   gl.uniform1f(U.uSeason, document.documentElement.classList.contains('holiday') ? 1 : 0);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   const texture = (unit) => {
     const t = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
     [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(unit ? [90, 45, 180, 255] : [0, 0, 0, 0]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(unit === 1 ? [90, 45, 180, 255] : [0, 0, 0, 0]));
   };
-  texture(0); texture(1);
+  texture(0); texture(1); texture(2);
   const upload = (unit, source) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, unit === 0);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, unit !== 1);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); return true; } catch { return false; }
   };
 
@@ -154,9 +207,9 @@ void main(){
     const w = Math.round(box.width * k), h = Math.round(box.height * k);
     if (paper.width !== w || paper.height !== h) { paper.width = w; paper.height = h; }
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, w, h);
-    const here = hero.getBoundingClientRect();
-    const title = hero.querySelector('h1');
-    if (!title) return;
+    const here = host.getBoundingClientRect();
+    const title = host.querySelector('h1');
+    if (!title) { upload(0, paper); return; }
     const size = parseFloat(getComputedStyle(title).fontSize) * k;
     pen.font = `800 ${size}px Anybody, sans-serif`; pen.textBaseline = 'alphabetic';
     title.querySelectorAll('.ch').forEach((c) => {
@@ -167,6 +220,27 @@ void main(){
     });
     upload(0, paper);
   };
+
+  /* ---------- the visitor's idea, etched inside ---------- */
+  const slate = document.createElement('canvas'); slate.width = 1024; slate.height = 576;
+  let ideaOn = 0, ideaWant = 0;
+  const etch = (text) => {
+    ideaWant = text ? 1 : 0;
+    if (!text) return;
+    const c = slate.getContext('2d'); c.clearRect(0, 0, 1024, 576);
+    c.fillStyle = '#FFE0F7'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let size = 190, lines = [];
+    for (; size > 40; size -= 10) {
+      c.font = `800 ${size}px Anybody, sans-serif`;
+      lines = []; let line = '';
+      text.split(/\s+/).forEach((w) => { const t = line ? `${line} ${w}` : w; if (c.measureText(t).width > 940 && line) { lines.push(line); line = w; } else line = t; });
+      lines.push(line);
+      if (lines.length * size < 520 && lines.every((l) => c.measureText(l).width <= 960)) break;
+    }
+    lines.forEach((l, i) => c.fillText(l, 512, 288 + (i - (lines.length - 1) / 2) * size));
+    upload(2, slate);
+  };
+  addEventListener('idea', (e) => { etch(e.detail.text); if (e.detail.text) { cut = 1; spin += 6; } if (still) { ideaOn = ideaWant; once(); } });
 
   /* ---------- the clip inside ---------- */
   const button = hero.querySelector('[data-next-clip]'), name = hero.querySelector('[data-clip-name]');
@@ -189,26 +263,29 @@ void main(){
   const fixed = Number(new URLSearchParams(location.search).get('quality'));       // ?quality=1 holds the resolution, for testing
   let quality = fixed || Math.min(devicePixelRatio || 1, 1.5), home = { x: 0, y: 0, r: 100 };
   const measure = () => {
-    box = { width: hero.clientWidth, height: hero.clientHeight };
-    const h = hero.getBoundingClientRect(), s = spot.getBoundingClientRect();
+    box = { width: host.clientWidth, height: host.clientHeight };
+    const h = host.getBoundingClientRect(), s = spot.getBoundingClientRect();
     home = { x: s.left - h.left + s.width / 2, y: s.top - h.top + s.height / 2, r: Math.min(s.height / 2.5, s.width / 1.45) };
     canvas.width = Math.round(box.width * quality); canvas.height = Math.round(box.height * quality);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    drawText();
+    if (!(window.Dive?.p > 0 && host === stage)) drawText();
   };
-  const at = { x: 0, y: 0 }, mouse = { x: 0, y: 0, on: false };
-  hero.addEventListener('pointermove', (e) => {
+  const move = (to) => {
+    host = to; spot = to === stage ? heroSpot : finaleSpot;
+    host.prepend(canvas); at.x = at.y = 0; measure();
+  };
+  const at = { x: 0, y: 0 }, mouse = { x: 0, y: 0, on: false }, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 };
+  const over = (e) => { const h = host.getBoundingClientRect(); return Math.hypot((e.clientX - h.left - home.x - at.x) / .6, (e.clientY - h.top - home.y - at.y) / 1.2) < home.r; };
+  const busy = () => (host === stage ? window.Dive?.p > .02 : finale.classList.contains('is-showing') || api.gather > 0);
+  addEventListener('pointermove', (e) => {
     if (!fine) return;
-    const h = hero.getBoundingClientRect();
-    mouse.x = e.clientX - h.left; mouse.y = e.clientY - h.top; mouse.on = true;
-    hero.classList.toggle('on-gem', !e.target.closest('a, button') && Math.hypot((mouse.x - home.x - at.x) / .6, (mouse.y - home.y - at.y) / 1.2) < home.r);
+    const h = host.getBoundingClientRect();
+    mouse.x = e.clientX - h.left; mouse.y = e.clientY - h.top; mouse.on = mouse.y > -80 && mouse.y < box.height + 80;
+    look.x = e.clientX / innerWidth - .5; look.y = e.clientY / innerHeight - .5;
+    host.classList.toggle('on-gem', !busy() && !e.target.closest?.('a, button, form') && over(e));
   }, { passive: true });
-  hero.addEventListener('pointerleave', () => { mouse.on = false; });
-  hero.addEventListener('click', (e) => {
-    if (e.target.closest('a, button')) return;
-    const h = hero.getBoundingClientRect();
-    if (Math.hypot((e.clientX - h.left - home.x - at.x) / .6, (e.clientY - h.top - home.y - at.y) / 1.2) < home.r) next();
-  });
+  document.documentElement.addEventListener('pointerleave', () => { mouse.on = false; });
+  [stage, finale].forEach((el) => el?.addEventListener('click', (e) => { if (el === host && !busy() && !e.target.closest('a, button, form') && over(e)) next(); }));
 
   let yaw = .5, tiltX = 0, lean = .3, grow = still ? 1 : 0, bass = 0;
   const mat = (a, x, z) => {
@@ -217,44 +294,94 @@ void main(){
     const f = [[cz * ca - sz * sx * sa, -sz * cx, cz * sa + sz * sx * ca], [sz * ca + cz * sx * sa, cz * cx, sz * sa - cz * sx * ca], [-cx * sa, sx, cx * ca]];
     return [f[0][0], f[0][1], f[0][2], f[1][0], f[1][1], f[1][2], f[2][0], f[2][1], f[2][2]];
   };
-  const draw = (t) => {
+  const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const ENTER = .3;                                   // the moment the camera passes through the surface
+  const draw = (t, p = 0) => {
+    let x = home.x + at.x, y = home.y + at.y, r = home.r;
+    if (p > 0) {
+      const c = window.Dive.centre(), k = smooth(p / (ENTER * .8));
+      x += (box.width / 2 - x) * k; y += (c.y - y) * k;
+      r *= Math.exp((p / ENTER) ** 2.2 * Math.log(Math.max(2, 3.1 * Math.hypot(box.width, c.view) / home.r)));
+    }
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
-    gl.uniform2f(U.uCen, (home.x + at.x) * quality, canvas.height - (home.y + at.y) * quality);
-    gl.uniform1f(U.uR, home.r * quality); gl.uniform1f(U.uTime, t % 1000); gl.uniform1f(U.uBass, bass);
+    gl.uniform2f(U.uCen, x * quality, canvas.height - y * quality);
+    gl.uniform1f(U.uR, r * quality); gl.uniform1f(U.uTR, Math.min(r, home.r * 2.4) * quality);
+    gl.uniform1f(U.uView, innerHeight * quality);
+    gl.uniform1f(U.uIn, p >= ENTER ? Math.max(.001, (p - ENTER) / (window.Dive.BURST - ENTER)) : 0);
+    gl.uniform1f(U.uCrack, Math.max(0, (p - .43) / .13)); gl.uniform2f(U.uLook, gaze.x, -gaze.y);
+    gl.uniform1f(U.uIdeaOn, ideaOn);
+    gl.uniform1f(U.uTime, t % 1000); gl.uniform1f(U.uBass, bass);
     gl.uniform1f(U.uCut, cut); gl.uniform1f(U.uGrow, Math.max(.02, grow));
     gl.uniformMatrix3fv(U.uM, false, mat(yaw, tiltX, lean));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const once = () => { measure(); draw(1); };
+  const copy = (w, h, sx = 0, sy = 0, sw = canvas.width, sh = canvas.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, w, h); return c; };
 
-  let seen = true, last = 0, slow = 0, count = 0, version = -1, born = 0;
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) video.play?.().catch(() => {}); else video.pause(); }).observe(hero);
+  const api = window.Crystal = {
+    gather: 0,                                        // 1 = still in pieces, 0 = whole (set by the trailer section)
+    /* the view from inside at a given moment, cut to the window */
+    snap(p) {
+      draw(performance.now() / 1000, p);
+      const c = window.Dive.centre(), k = Math.min(1, 1400 / innerWidth);
+      return copy(Math.round(innerWidth * k), Math.round(innerHeight * k), 0, (c.y - c.view / 2) * quality, box.width * quality, Math.min(innerHeight * quality, canvas.height - (c.y - c.view / 2) * quality));
+    },
+    /* the crystal alone on a clear background: 640 x 800, 300px radius, centred */
+    portrait() {
+      const [w, h, q, hm, a, g] = [canvas.width, canvas.height, quality, home, { ...at }, grow], was = [cut, tiltX, lean];
+      canvas.width = 640; canvas.height = 800; gl.viewport(0, 0, 640, 800);
+      quality = 1; home = { x: 320, y: 400, r: 300 }; at.x = at.y = 0; grow = 1; cut = 0;
+      if (!api.gather && window.Trailer && finale?.dataset.cutting) { tiltX = 0; lean = .16; }
+      draw(performance.now() / 1000, 0);
+      const c = copy(640, 800);
+      quality = q; home = hm; Object.assign(at, a); grow = g; [cut, tiltX, lean] = was;
+      canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); draw(performance.now() / 1000, host === stage ? window.Dive?.p || 0 : 0);
+      return c;
+    },
+    place() { const h = host.getBoundingClientRect(); return { x: h.left + home.x + at.x, y: h.top + home.y + at.y, r: home.r, finale: host !== stage }; },
+    cheer() { cut = 1; spin += 7; },
+  };
+
+  let seen = true, seenHero = true, seenEnd = false, last = 0, slow = 0, count = 0, version = -1, born = 0;
+  const watch = () => {
+    const was = seen; seen = seenHero || seenEnd;
+    const to = seenHero || !finaleSpot ? stage : seenEnd ? finale : host;
+    if (to !== host) { move(to); if (still) once(); }
+    if (seen && !was) video.play?.().catch(() => {}); else if (!seen) video.pause();
+  };
+  const io = new IntersectionObserver((es) => { es.forEach((e) => { if (e.target === hero) seenHero = e.isIntersecting; else seenEnd = e.isIntersecting; }); watch(); }, { rootMargin: '0px 0px 25% 0px' });
+  io.observe(hero); if (finaleSpot) io.observe(finale);
   const frame = (now) => {
     requestAnimationFrame(frame);
-    if (!seen || document.hidden) { last = 0; return; }
+    const p = host === stage ? window.Dive?.p || 0 : 0;
+    if (!seen || document.hidden || p >= (window.Dive?.BURST || 2) || finale?.classList.contains('is-showing')) { last = 0; return; }
     const gap = last ? now - last : 16; last = now;
     const dt = Math.min(.05, gap / 1000), t = now / 1000;
     born += dt;
     // drop the resolution if this device cannot keep up
     count += 1; slow += gap;
-    if (count === 45) { if (!fixed && slow / 45 > 24 && quality > .4) { quality = Math.max(.4, quality * .72); measure(); } count = 0; slow = 0; }
+    if (count === 30) { if (!fixed && slow / 30 > 24 && quality > .35) { quality = Math.max(.35, quality * .72); measure(); } count = 0; slow = 0; }
     const m = window.Music?.on ? window.Music : null;
     bass += ((m ? m.bass : 0) - bass) * Math.min(1, dt * 12);
     const wide = innerWidth > 900;
     const tx = mouse.on && wide ? (mouse.x - home.x) * .3 : 0, ty = mouse.on && wide ? (mouse.y - home.y) * .16 : 0;
     at.x += (tx - at.x) * Math.min(1, dt * 3.2); at.y += (ty + Math.sin(t * .9) * 7 - at.y) * Math.min(1, dt * 3.2);
     spin *= 1 - Math.min(1, dt * 1.9);
-    yaw += (.22 + spin + bass * .8) * dt + (scrollY - (frame.y || 0)) * .0016; frame.y = scrollY;
+    if (!api.gather) yaw += (.22 + spin + bass * .8) * dt * (p > .1 ? .35 : 1) + (p ? 0 : (scrollY - (frame.y || 0)) * .0016); frame.y = scrollY;
+    gaze.x += (look.x - gaze.x) * Math.min(1, dt * 4); gaze.y += (look.y - gaze.y) * Math.min(1, dt * 4);
+    ideaOn += (ideaWant - ideaOn) * Math.min(1, dt * 4);
     const nx = mouse.on ? mouse.x / box.width - .5 : 0, ny = mouse.on ? mouse.y / box.height - .5 : 0;
     tiltX += (ny * .7 - tiltX) * Math.min(1, dt * 4); lean += (.3 - nx * .5 - lean) * Math.min(1, dt * 4);
     cut *= 1 - Math.min(1, dt * 7); if (cut < .004) cut = 0;
     const g = Math.min(1, Math.max(0, (born - .25) / 1.3)); grow = 1 - (1 - g) ** 4 * (1 - g * .2) + Math.sin(g * Math.PI) * .06;
     if (video.readyState >= 2 && !video.paused) fresh = upload(1, video);
-    if (window.Elastic && version !== window.Elastic.version) { version = window.Elastic.version; drawText(); }
-    draw(t);
+    if (window.Elastic && !p && version !== window.Elastic.version) { version = window.Elastic.version; drawText(); }
+    canvas.style.opacity = api.gather ? '0' : '';
+    if (!api.gather) draw(t, p);
   };
   canvas.addEventListener('webglcontextlost', giveUp);
   let timer;
-  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(still ? once : measure, 80); }).observe(hero);
-  (document.fonts?.ready || Promise.resolve()).then(() => { if (still) once(); else { measure(); requestAnimationFrame(frame); } });
+  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(still ? once : measure, 80); }).observe(stage);
+  if (window.Idea?.text) etch(window.Idea.text);
+  (document.fonts?.ready || Promise.resolve()).then(() => { if (still) once(); else { measure(); requestAnimationFrame(frame); window.Dive?.start(api); } });
 })();

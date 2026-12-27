@@ -102,7 +102,7 @@
   }
 
   /* ---------- drifts: one smooth bank along the top edge of each panel ---------- */
-  const capHosts = $all('.track-clip, .stack-card, .card');
+  const capHosts = $all('.track-clip, .stack-card, .shard-card, .card');
   const drift = (host, index) => {
     const w = Math.round(host.clientWidth);
     if (w < 80 || host.dataset.cap === String(w)) return;

@@ -24,6 +24,7 @@
     a.volume = volume; a.currentTime = 0;
     a.play().catch(() => {});
   };
+  window.Sound = { on: () => soundOn && !preview };
   const soundBtn = $('[data-sound]');
   if (soundBtn) {
     const paint = () => { soundBtn.textContent = `Sound effects ${soundOn ? 'on' : 'off'}`; soundBtn.setAttribute('aria-pressed', String(soundOn)); };

@@ -94,8 +94,38 @@
           "poster": "assets/minecraft-clip-01.jpg",
           "preview": "assets/previews/minecraft-clip-01.mp4"
         }
-      ],
-      "hidden": true
+      ]
+    },
+    {
+      "id": "work",
+      "type": "videos",
+      "season": "always",
+      "title": "Long-form",
+      "note": "Full videos, not clips. What the finished piece looks like when it ships.",
+      "nav": "Work",
+      "items": [
+        {
+          "title": "Nightmare Mode Is INSANE",
+          "youtube": "PqGmBqRENEA",
+          "kicker": "Entithyst Extras, horror gameplay",
+          "desc": "A long-form horror run where the tension holds and the sound design does the heavy lifting.",
+          "tags": "Full edit, Long-form"
+        },
+        {
+          "title": "Why I Spent 100 Hours Building This Base",
+          "youtube": "0GW0oSgiGRw",
+          "kicker": "Entithyst, long-form build",
+          "desc": "A hundred hours of footage, structured into a story that keeps moving.",
+          "tags": "Full edit, Story"
+        },
+        {
+          "title": "It Took His Sister…",
+          "youtube": "VVD5z1GAXY8",
+          "kicker": "2xAlsoCaleb, edit",
+          "desc": "Cut for another creator's channel, with comedic timing and reaction pacing on the beat.",
+          "tags": "Edit, Comedy"
+        }
+      ]
     },
     {
       "id": "strip",
@@ -131,37 +161,6 @@
         {
           "title": "Get your edit",
           "text": "I cut it, you watch it, and you get it in the format you need."
-        }
-      ]
-    },
-    {
-      "id": "work",
-      "type": "videos",
-      "season": "always",
-      "title": "Long-form",
-      "note": "Full videos, not clips. What the finished piece looks like when it ships.",
-      "nav": "Work",
-      "items": [
-        {
-          "title": "Nightmare Mode Is INSANE",
-          "youtube": "PqGmBqRENEA",
-          "kicker": "Entithyst Extras, horror gameplay",
-          "desc": "A long-form horror run where the tension holds and the sound design does the heavy lifting.",
-          "tags": "Full edit, Long-form"
-        },
-        {
-          "title": "Why I Spent 100 Hours Building This Base",
-          "youtube": "0GW0oSgiGRw",
-          "kicker": "Entithyst, long-form build",
-          "desc": "A hundred hours of footage, structured into a story that keeps moving.",
-          "tags": "Full edit, Story"
-        },
-        {
-          "title": "It Took His Sister…",
-          "youtube": "VVD5z1GAXY8",
-          "kicker": "2xAlsoCaleb, edit",
-          "desc": "Cut for another creator's channel, with comedic timing and reaction pacing on the beat.",
-          "tags": "Edit, Comedy"
         }
       ]
     },
@@ -313,6 +312,15 @@
         "Grade and mix",
         "Delivery"
       ]
+    },
+    {
+      "id": "trailer",
+      "type": "premiere",
+      "season": "always",
+      "title": "Now watch yours.",
+      "note": "Tell the crystal what your video is about. It cuts a 15 second trailer for it, using my earlier edits and your trip through this page.",
+      "nav": "Trailer",
+      "button": "Make my trailer"
     },
     {
       "id": "contact",

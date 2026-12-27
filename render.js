@@ -46,6 +46,11 @@ export const WIDGETS = {
     fields: [list('items', 'Steps', 'step', [f('title', 'Step'), f('text', 'What happens', 'area')])],
     defaults: { title: 'How it works', items: [] },
   },
+  premiere: {
+    name: 'Visitor trailer', icon: '▶', about: 'Visitors type their idea and the crystal cuts them a 15 second trailer from your uploaded clips.',
+    fields: [f('button', 'Button text')],
+    defaults: { title: 'Now watch yours.', note: '', nav: 'Your trailer', button: 'Make my trailer' },
+  },
   contact: {
     name: 'Contact', icon: '✉', about: 'Email button with a copy option and details.',
     fields: [f('text', 'Text', 'area'), list('facts', 'Details', 'detail', [f('title', 'Label'), f('value', 'Value')])],
@@ -181,13 +186,18 @@ const ratioFor = (c) => {
   return r > .3 && r < 4 ? r.toFixed(3) : '1.778';
 };
 
+const ideaForm = (id, label) => `<form class="idea" data-idea-form><label for="${id}">What’s your video about?</label>
+      <div class="idea-row"><input id="${id}" type="text" maxlength="60" autocomplete="off" placeholder="a haunted basement"><button type="submit" class="btn btn-primary"><span>${esc(label)}</span></button></div>
+      <p class="idea-note" data-idea-note aria-live="polite"></p></form>`;
+
 const RENDER = {
   hero(w, site, content) {
     const clips = arr(w.clips).filter((c) => safeUrl(c.poster) || safeUrl(c.video));
+    const trailer = arr(content.widgets).some((x) => x.type === 'premiere' && !x.hidden);
     const facts = arr(arr(content.widgets).find((x) => x.type === 'contact' && !x.hidden)?.facts);
     const data = JSON.stringify(clips.map((c) => ({ title: c.title || '', video: safeUrl(c.preview) || safeUrl(c.video), poster: safeUrl(c.poster) })));
     return `<section class="hero" id="${w.id}" data-widget="hero" aria-labelledby="${w.id}-title">
-<canvas class="gem" data-gem data-clips="${esc(data)}" aria-hidden="true"></canvas>
+<div class="hero-stage"><canvas class="gem" data-gem data-clips="${esc(data)}" aria-hidden="true"></canvas>
 <div class="shell">
   <p class="hello"><span data-hello>Welcome in.</span> <span class="season-chip holiday-only" data-countdown></span></p>
   <h1 id="${w.id}-title" data-elastic data-fit=".8"><span class="line">${esc(w.line1)}</span> <span class="line second">${esc(w.line2)}</span></h1>
@@ -196,9 +206,10 @@ const RENDER = {
     <div><p class="hero-sub">${esc(w.sub)}</p>
       <div class="actions">${orderButton(site, w.primary, w.primaryLink)}${button(w.secondary, w.secondaryLink, 'ghost')}</div></div>
     <dl class="facts">${w.status ? `<div class="status"><dt>Right now</dt><dd>${esc(w.status)}</dd></div>` : ''}${facts.map((x) => `<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
-  ${clips.length ? `<button type="button" class="next-clip" data-next-clip hidden><span>In the crystal: <b data-clip-name>${esc(clips[0].title)}</b></span><span class="next-label">Cut to next clip</span></button>` : ''}
+    <div class="gem-side">${trailer ? ideaForm(`${w.id}-idea`, 'Drop it in') : ''}
+  ${clips.length ? `<button type="button" class="next-clip" data-next-clip hidden><span>In the crystal: <b data-clip-name>${esc(clips[0].title)}</b></span><span class="next-label">Cut to next clip</span></button>` : ''}</div>
   </div>
-</div></section>`;
+</div></div></section>`;
   },
   ticker(w) {
     const run = `<span>${arr(w.words).map((x, i) => `<i class="w${i % 3}">${esc(x)}</i>`).join('')}</span>`;
@@ -207,6 +218,9 @@ const RENDER = {
   videos(w) {
     const items = arr(w.items);
     // a few full videos get a big stacked cut each; anything longer becomes a reel to drag through
+    if (w.landing && items.length && items.length <= 4) {        // straight after the hero: the crystal's pieces become these
+      return section(w, `<div class="landing">${items.map((v, i) => `<article class="shard-card tone-${i % 3}" data-shard>${thumb(v)}${caption(v)}</article>`).join('')}</div>`, 'section-landing');
+    }
     if (items.length && items.length <= 4 && items.every((v) => youtubeId(v.youtube))) {
       return section(w, `<div class="stack">${items.map((v, i) => `<article class="stack-card tone-${i % 3}" data-stack>${thumb(v)}${caption(v)}</article>`).join('')}</div>`, 'section-stack');
     }
@@ -232,6 +246,17 @@ const RENDER = {
     ${arr(w.chips).length ? `<ul class="chips">${arr(w.chips).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
   </div>`, 'section-about'),
   howto: (w) => section(w, `<ol class="tracks" data-tracks style="--n:${Math.max(1, arr(w.items).length)}">${arr(w.items).map((x, i) => `<li class="track-clip tone-${i % 3}" style="--i:${i}"><b aria-hidden="true">${i + 1}</b><div><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div></li>`).join('')}</ol>`, 'section-howto'),
+  premiere(w, site, content) {
+    const clips = allClips(content).map((c) => ({ title: c.title || '', src: safeUrl(c.preview) || safeUrl(c.video), poster: safeUrl(c.poster) }));
+    const address = String(site.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    return section(w, `<div class="premiere">
+    <div class="premiere-side">${ideaForm(`${w.id}-idea`, w.button || 'Make my trailer').replace('data-idea-note', 'data-trailer-note')}
+      <div class="after" data-after hidden><div class="actions">${orderButton(site, 'Start this project', '#contact')}<a class="btn btn-ghost" data-save hidden><span>Save the video</span></a></div>
+      <button type="button" class="text-link" data-again>Play it again</button></div>
+      <p class="fine">Made in your browser. Your idea isn’t sent to anyone.</p></div>
+    <div class="screen" data-screen><canvas data-trailer width="1280" height="720" role="img" aria-label="Your trailer" hidden></canvas></div>
+  </div>`, 'section-premiere').replace('<section ', `<section data-premiere data-brand="${esc(site.name)}" data-address="${esc(address)}" data-clips="${esc(JSON.stringify(clips))}" `);
+  },
   contact(w, site) {
     const mail = esc(site.email);
     const url = fiverrUrl(site);
@@ -262,7 +287,7 @@ export const visibleWidgets = (content) => arr(content.widgets).filter((w) => !w
 
 export function renderPage(content, template, version = 'dev') {
   const site = content.site || {};
-  const widgets = visibleWidgets(content);
+  const widgets = visibleWidgets(content).map((w, i, all) => (w.type === 'videos' && all[i - 1]?.type === 'hero' ? { ...w, landing: true } : w));
   // the page timeline: one clip per section, in order
   const nav = widgets.filter((w) => w.type === 'hero' || w.nav || w.title).map((w, i) => `<a href="#${w.id}" class="tone-${i % 3}" title="${esc(w.nav || w.title || 'Intro')}"${w.season && w.season !== 'always' ? ` data-season="${w.season}"` : ''}><span>${esc(w.nav || (w.type === 'hero' ? 'Intro' : w.title))}</span></a>`).join('');
   const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: site.url, email: site.email, sameAs: arr(site.sameAs) }).replace(/</g, '\\u003c');
