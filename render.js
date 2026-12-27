@@ -29,13 +29,13 @@ export const WIDGETS = {
     defaults: { title: 'New videos', items: [] },
   },
   moves: {
-    name: 'The moves', icon: '✂', about: 'Short clips that each show one editing trick. The page copies the trick when a visitor points at the card.',
-    fields: [list('items', 'Moves', 'move', [
-      f('title', 'Name of the move'), f('desc', 'What it does for the video', 'area'), f('video', 'Video file', 'video'),
-      f('preview', 'Small silent version for hovering (optional)', 'video'), f('poster', 'Still image', 'image'),
-      f('effect', 'What the page does', 'select', { options: [['none', 'Nothing'], ['flashback', 'Flashes and drains to gray'], ['freeze', 'Freezes and blurs'], ['blackout', 'Lights go out']] }),
+    name: 'Edit tabs', icon: '✂', about: 'One tab for each kind of edit, with a full-size clip. Clips with the same tab name share a tab.',
+    fields: [list('items', 'Clips', 'clip', [
+      f('tab', 'Tab name'), f('title', 'Clip name (shown in the player)'), f('desc', 'Why it matters, in a line or two', 'area'), f('video', 'Video file', 'video'),
+      f('preview', 'Small silent version (optional)', 'video'), f('poster', 'Still image', 'image'),
+      f('effect', 'How the tab opens', 'select', { options: [['none', 'Plain cut'], ['flashback', 'Flash, then color returns'], ['freeze', 'Frozen, then comes into focus'], ['blackout', 'Out of black']] }),
     ])],
-    defaults: { title: 'The moves', items: [] },
+    defaults: { title: 'New tabs', items: [] },
   },
   cards: {
     name: 'Cards', icon: '▤', about: 'Services get a live format viewer. Cards that all have links become a big link list.',
@@ -229,7 +229,16 @@ const RENDER = {
     }
     return section(w, `<div class="reel" data-reel tabindex="0" role="group" aria-label="${esc(w.title || 'Videos')}, scrolls sideways">${items.map((v) => `<article class="frame">${thumb(v)}${caption(v)}</article>`).join('')}</div>`, 'section-reel');
   },
-  moves: (w) => section(w, `<div class="moves">${arr(w.items).map((v, i) => `<article class="move" data-move="${['flashback', 'freeze', 'blackout'].includes(v.effect) ? v.effect : 'none'}">${thumb(v)}<div class="move-text"><h3>${esc(v.title || 'Untitled')}</h3>${v.desc ? `<p>${esc(v.desc)}</p>` : ''}</div></article>`).join('')}</div>`, 'section-moves'),
+  moves(w) {
+    const tabs = new Map();
+    arr(w.items).forEach((v) => { const k = String(v.tab || v.title || 'Untitled').trim(); tabs.set(k, [...(tabs.get(k) || []), v]); });
+    const id = (i) => `${esc(w.id || 'moves')}-${i}`, names = [...tabs.keys()];
+    const clip = (v) => `<article class="move" data-move="${['flashback', 'freeze', 'blackout'].includes(v.effect) ? v.effect : 'none'}">${thumb({ ...v, title: v.title || v.tab })}${v.desc ? `<p>${esc(v.desc)}</p>` : ''}</article>`;
+    return section(w, `<div class="moves" data-moves>
+      <div class="move-tabs" role="tablist" aria-label="${esc(w.title || 'Kinds of edit')}">${names.map((n, i) => `<button type="button" role="tab" id="tab-${id(i)}" aria-controls="panel-${id(i)}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}><span>${esc(n)}</span><i aria-hidden="true"></i></button>`).join('')}</div>
+      ${names.map((n, i) => `<div class="move-panel${i ? '' : ' is-on'}" role="tabpanel" id="panel-${id(i)}" aria-labelledby="tab-${id(i)}">${tabs.get(n).map(clip).join('')}</div>`).join('')}
+    </div>`, 'section-moves');
+  },
   cards(w, site, content) {
     const items = arr(w.items);
     if (items.length && items.every((c) => safeUrl(c.link))) {
